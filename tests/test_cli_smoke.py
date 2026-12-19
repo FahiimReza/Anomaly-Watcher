@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -20,6 +21,16 @@ from anomaly_watcher.tui import DashboardState
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "src"
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+
+
+def _plain(text: str) -> str:
+    """Strip ANSI styling so help text can be asserted regardless of terminal color support.
+
+    Rich/Typer can split long option names like ``--output`` across colored spans on
+    terminals that force color (for example the GitHub Actions Linux runner).
+    """
+    return _ANSI_ESCAPE.sub("", text)
 
 
 def _run_cli(
@@ -31,6 +42,7 @@ def _run_cli(
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC_DIR) + os.pathsep + env.get("PYTHONPATH", "")
     env["PYTHONIOENCODING"] = "utf-8"
+    env["NO_COLOR"] = "1"
     return subprocess.run(
         [sys.executable, "-m", "anomaly_watcher.cli", *args],
         cwd=str(cwd or REPO_ROOT),
@@ -44,30 +56,33 @@ def _run_cli(
 
 
 def _output(result: subprocess.CompletedProcess[str]) -> str:
-    return f"{result.stdout}\n{result.stderr}"
+    return _plain(f"{result.stdout}\n{result.stderr}")
 
 
 def test_cli_help() -> None:
     """Smoke test: CLI should start and show help."""
     result = _run_cli(["--help"])
     assert result.returncode == 0, _output(result)
-    assert "awatcher" in result.stdout.lower() or "monitor" in result.stdout.lower()
-    assert "summary" in result.stdout.lower()
+    help_text = _plain(result.stdout).lower()
+    assert "awatcher" in help_text or "monitor" in help_text
+    assert "summary" in help_text
 
 
 def test_cli_summary_flag() -> None:
     """Smoke test: summary command should exit cleanly."""
     result = _run_cli(["summary", "--help"])
     assert result.returncode == 0, _output(result)
-    assert "--output" in result.stdout
-    assert "database" in result.stdout.lower()
+    help_text = _plain(result.stdout)
+    assert "--output" in help_text
+    assert "database" in help_text.lower()
 
 
 def test_cli_monitor_help() -> None:
     result = _run_cli(["monitor", "--help"])
     assert result.returncode == 0, _output(result)
+    help_text = _plain(result.stdout)
     for option in ("--interface", "--mock", "--replay", "--duration", "--no-tui", "--db"):
-        assert option in result.stdout
+        assert option in help_text
 
 
 def test_summary_exports_database(tmp_path: Path) -> None:
