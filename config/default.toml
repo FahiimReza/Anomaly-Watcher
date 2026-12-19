@@ -1,0 +1,14 @@
+[general]
+interface = "any"
+promiscuous = false
+timeout = 30
+baseline_window = 300
+retention_days = 30
+
+[monitor]
+dns_threshold = 50
+port_scan_threshold = 100
+jitter_threshold = 50
+
+[storage]
+path = "data/anomaly_watcher.db"

@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+/venv/
+/env/
+/.venv/
+*.egg-info/
+/dist/
+/build/
+.eggs/
+
+# Project data
+/data/
+*.db
+*.db-shm
+*.db-wal
+anomalies_summary.json
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.coverage_html/
+
+# CI/OS specifics
+.npcap/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
